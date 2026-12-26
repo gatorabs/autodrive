@@ -12,7 +12,7 @@
     "SEND_DATA": true,
     "MANUAL_MD": false,
     "LANE_SOURCE_TAB2": "0",
-    "CUDA_AVAILABLE": false,
-    "CUDA_DEVICE_NAME": "CPU only",
-    "CUDA_STATUS_MESSAGE": "CUDA was not detected. CPU inference will be used; CUDA is recommended for a good experience."
+    "CUDA_AVAILABLE": true,
+    "CUDA_DEVICE_NAME": "NVIDIA GeForce RTX 2060",
+    "CUDA_STATUS_MESSAGE": "CUDA detected. Object detection will use GPU acceleration."
 }

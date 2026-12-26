@@ -26,6 +26,7 @@ def data_sender_process(lane_queue,
     logger = logger_factory("SerialCommunicator", verbose=verbose)
     current_com = shared_controls.sender_com
 
+    print()
     serial_comm = serial_communicator_factory(
         com_port=current_com,
         send_data=shared_controls.send_data,

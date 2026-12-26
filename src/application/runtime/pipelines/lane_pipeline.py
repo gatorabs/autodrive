@@ -89,6 +89,8 @@ def compute_distances(warped_roi, side, num_lines):
 
     return avg_left, avg_right, has_ref, left_lines, right_lines
 
+
+
 def compute_speed_and_direction(pid,
                                 avg_left,
                                 avg_right,
