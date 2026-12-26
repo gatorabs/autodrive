@@ -1,4 +1,5 @@
 import time
+from dataclasses import replace
 from queue import Empty
 from typing import Callable
 
@@ -65,13 +66,15 @@ def data_sender_process(lane_queue,
                                         object_queue=object_queue,
                                         obj_data=obj_data)
 
+            outgoing = replace(lane_data)
+
             publish_emergency_stop(obj_data=obj_data,
                                    shared_controls=shared_controls,
-                                   lane_data=lane_data,
+                                   lane_data=outgoing,
                                    tk_controls=tk_controls)
 
             publish_serial_data(obj_data=obj_data,
-                                lane_data=lane_data,
+                                lane_data=outgoing,
                                 serial_comm=serial_comm,
                                 logger=logger,
                                 verbose=tk_controls.send_logs)

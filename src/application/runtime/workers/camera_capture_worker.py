@@ -1,3 +1,5 @@
+import time
+
 import cv2 as cv
 from typing import Callable
 
@@ -5,7 +7,7 @@ from src.application.ports import LoggerPort, VideoSourceManager
 
 
 def publish(shared_frames, shared_controls, frame):
-    shared_frames.camera_frame = frame
+    shared_frames.publish_camera_frame(frame)
     shared_controls.safe_stop = False
 
 
@@ -55,6 +57,7 @@ def camera_capture_process(shared_frames,
                 safe_stop_cb=camera_safe_stop,
             )
             if video_proc is None:
+                time.sleep(0.05)
                 continue
 
             try:

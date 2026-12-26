@@ -15,13 +15,13 @@ from src.presentation.ui.theme.tokens import Space
 from src.presentation.ui.widgets.slider_card import SettingsPanel
 from src.presentation.ui.widgets.slider_control import SliderSpec
 
-_OPTION_LABELS = [
-    keys.WEBVIEW,
-    keys.SHOW_ROI,
-    keys.SHOW_INFO,
-    keys.SEND_LOGS,
-    keys.NEW_PID,
-    keys.SHOW_LINES,
+_OPTIONS = [
+    (keys.SHOW_INFO, "Show driving info on the video"),
+    (keys.SHOW_LINES, "Show detected lane lines"),
+    (keys.SHOW_ROI, "Open warped view in a separate window"),
+    (keys.NEW_PID, "Use PID version 2"),
+    (keys.SEND_LOGS, "Log serial messages"),
+    (keys.WEBVIEW, "Web view (video moves to the browser)"),
 ]
 
 
@@ -92,9 +92,9 @@ class SettingsDialog(QDialog):
 
     def _build_options_content(self, frame: QWidget) -> None:
         grid = QGridLayout()
-        for index, label in enumerate(_OPTION_LABELS):
+        for row, (option, label) in enumerate(_OPTIONS):
             checkbox = QCheckBox(label, frame)
-            checkbox.setChecked(bool(self.controller.tk_controls.get(label, False)))
-            checkbox.toggled.connect(lambda checked, key=label: self.controller.set_option(key, checked))
-            grid.addWidget(checkbox, index // 2, index % 2)
+            checkbox.setChecked(bool(self.controller.tk_controls.get(option, False)))
+            checkbox.toggled.connect(lambda checked, key=option: self.controller.set_option(key, checked))
+            grid.addWidget(checkbox, row, 0)
         frame.layout().addLayout(grid)

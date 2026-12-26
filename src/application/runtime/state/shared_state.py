@@ -1,3 +1,4 @@
+import time
 from collections.abc import MutableMapping
 
 from src.application.runtime.state import control_keys as keys
@@ -226,6 +227,14 @@ class SharedFrames(SharedMapping):
     @camera_frame.setter
     def camera_frame(self, frame) -> None:
         self[keys.CAMERA_FRAME] = frame
+
+    @property
+    def camera_stamp(self):
+        return self.get(keys.CAMERA_STAMP)
+
+    def publish_camera_frame(self, frame) -> None:
+        self[keys.CAMERA_FRAME] = frame
+        self[keys.CAMERA_STAMP] = time.monotonic_ns()
 
     @property
     def normal_frame(self):

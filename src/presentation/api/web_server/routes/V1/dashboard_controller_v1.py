@@ -54,8 +54,7 @@ def video_api_info(app, shared_frames, logger):
         )
 
     def generate_feed(shared_frames, key, logger):
-        interval = 0.03
-        last_time = time.time()
+        interval = 1 / 30
 
         def yield_placeholder():
             try:
@@ -66,25 +65,25 @@ def video_api_info(app, shared_frames, logger):
                 logger.error(f"Erro ao gerar placeholder: {e}")
                 return b''
 
+        last_frame = None
+
         while True:
             if getattr(app_settings, "shutdown_pending", False):
                 break
 
-            now = time.time()
-            if now - last_time < interval:
-                continue
-
-            last_time = now
-
             try:
                 frame = shared_frames.get(key)
-                if frame is not None:
-                    encoded = encode_frame(frame)
+                if frame is None:
+                    yield yield_placeholder()
+                    time.sleep(1.0)
+                    continue
+                encoded = encode_frame(frame)
+                if encoded != last_frame:
+                    last_frame = encoded
                     yield (b'--frame\r\n'
                            b'Content-Type: image/jpeg\r\n\r\n' + encoded + b'\r\n')
-                else:
-                    yield yield_placeholder()
             except Exception as e:
                 logger.error(f"Erro no streaming '{key}': {e}")
                 break
 
+            time.sleep(interval)

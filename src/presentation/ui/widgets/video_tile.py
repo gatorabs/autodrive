@@ -2,20 +2,61 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QImage, QPixmap, QResizeEvent
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPixmap
+from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 from src.presentation.ui.theme.tokens import Color, Radius, Size
 from src.presentation.ui.widgets.card import Card
 
 
+class _FrameSurface(QWidget):
+
+    def __init__(self, text: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self._pixmap: QPixmap | None = None
+        self._text = text
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        self.setMinimumHeight(Size.VIDEO_MIN_HEIGHT)
+
+    def sizeHint(self) -> QSize:
+        return QSize(480, 270)
+
+    def show_frame(self, pixmap: QPixmap) -> None:
+        self._pixmap = pixmap
+        self.update()
+
+    def show_text(self, text: str) -> None:
+        self._pixmap = None
+        self._text = text
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        clip = QPainterPath()
+        clip.addRoundedRect(self.rect(), Radius.SM, Radius.SM)
+        painter.setClipPath(clip)
+        painter.fillRect(self.rect(), QColor(Color.VIDEO_BG))
+        if self._pixmap is None:
+            painter.setPen(QColor(Color.MUTED))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self._text)
+            return
+        size = self._pixmap.size().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        target = QRect(0, 0, size.width(), size.height())
+        target.moveCenter(self.rect().center())
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.drawPixmap(target, self._pixmap)
+
+
 class VideoTile(Card):
+    clicked = Signal()
+
     def __init__(self, title: str, placeholder: str, error_key: str, parent: QWidget | None = None):
         super().__init__(title, parent=parent)
         self.placeholder = placeholder
         self.error_key = error_key
-        self._source_pixmap: QPixmap | None = None
+        self._last_state: tuple | None = None
+        self._dot_color = ""
 
         self.body_layout.setContentsMargins(6, 0, 6, 6)
 
@@ -24,42 +65,43 @@ class VideoTile(Card):
         self._set_dot(Color.SUBTLE)
         self.set_accessory(self.status_dot)
 
-        self.image_label = QLabel(placeholder, self)
-        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumHeight(Size.VIDEO_MIN_HEIGHT)
-        self.image_label.setStyleSheet(
-            f"background-color: {Color.PANEL_ALT}; color: {Color.MUTED}; border-radius: {Radius.SM}px;"
-        )
-        self.body_layout.addWidget(self.image_label, 1)
+        self.surface = _FrameSurface(placeholder, self)
+        self.body_layout.addWidget(self.surface, 1)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
 
     def update_state(self, frame, *, webview: bool = False, safe_stop: bool = False, object_safe_stop: bool = False):
+        state = (frame, webview, safe_stop, object_safe_stop)
+        if not isinstance(frame, np.ndarray):
+            if state == self._last_state:
+                return
+            self._last_state = state
+
         if webview:
-            self._show_text("Webview active")
-            self._set_dot(Color.WARNING)
-            return
-        if self.error_key == "lane" and safe_stop:
-            self._show_text("Transmission error")
-            self._set_dot(Color.DANGER)
-            return
-        if self.error_key == "object" and object_safe_stop:
-            self._show_text("Transmission error")
-            self._set_dot(Color.DANGER)
-            return
-        if frame is None:
-            self._show_text(self.placeholder)
-            self._set_dot(Color.SUBTLE)
-            return
-        pixmap = self._to_pixmap(frame)
-        if pixmap is None:
-            self._show_text(self.placeholder)
-            self._set_dot(Color.DANGER)
-            return
-        self._source_pixmap = pixmap
-        self._render()
-        self._set_dot(Color.SUCCESS)
+            self._show_message("Showing in the browser (web view is on)", Color.WARNING)
+        elif (self.error_key == "lane" and safe_stop) or (self.error_key == "object" and object_safe_stop):
+            self._show_message("Video unavailable. Check the source in the Sources tab.", Color.DANGER)
+        elif frame is None:
+            self._show_message(self.placeholder, Color.SUBTLE)
+        else:
+            pixmap = self._to_pixmap(frame)
+            if pixmap is None:
+                self._show_message(self.placeholder, Color.DANGER)
+                return
+            self.surface.show_frame(pixmap)
+            self._set_dot(Color.SUCCESS)
+
+    def _show_message(self, text: str, dot: str) -> None:
+        self.surface.show_text(text)
+        self._set_dot(dot)
 
     def _set_dot(self, color: str) -> None:
-        self.status_dot.setStyleSheet(f"background-color: {color}; border-radius: 5px;")
+        if color != self._dot_color:
+            self._dot_color = color
+            self.status_dot.setStyleSheet(f"background-color: {color}; border-radius: 5px;")
 
     @staticmethod
     def _to_pixmap(frame) -> QPixmap | None:
@@ -76,32 +118,3 @@ class VideoTile(Card):
         except (cv2.error, ValueError):
             return None
         return None
-
-    def _target_size(self) -> tuple[int, int]:
-        width = max(240, self.image_label.width() - 2)
-        height = max(Size.VIDEO_MIN_HEIGHT, self.image_label.height() - 2)
-        target_height = int(width * 9 / 16)
-        if target_height > height:
-            target_height = height
-            width = int(height * 16 / 9)
-        return max(1, width), max(1, target_height)
-
-    def _render(self) -> None:
-        if self._source_pixmap is None:
-            return
-        width, height = self._target_size()
-        scaled = self._source_pixmap.scaled(
-            width, height, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
-        )
-        self.image_label.setPixmap(scaled)
-        self.image_label.setText("")
-
-    def _show_text(self, text: str) -> None:
-        self._source_pixmap = None
-        self.image_label.setPixmap(QPixmap())
-        self.image_label.setText(text)
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        if self._source_pixmap is not None:
-            self._render()

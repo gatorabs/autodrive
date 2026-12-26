@@ -57,7 +57,7 @@ def build_qss() -> str:
         font-size: {Type.CAPTION}px;
         font-weight: 600;
         letter-spacing: 1px;
-        color: {Color.SUBTLE};
+        color: {Color.MUTED};
     }}
     QFrame#SectionRule {{
         background-color: {Color.BORDER};
@@ -229,8 +229,8 @@ def build_qss() -> str:
     QTabBar::tab {{
         background-color: transparent;
         color: {Color.MUTED};
-        padding: 8px 16px;
-        margin-right: 4px;
+        padding: 8px 12px;
+        margin-right: 2px;
         border-top-left-radius: {Radius.SM}px;
         border-top-right-radius: {Radius.SM}px;
         font-weight: 600;

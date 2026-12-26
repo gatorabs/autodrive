@@ -1,3 +1,4 @@
+import time
 from typing import Callable
 
 from src.application.ports import LoggerPort, VideoSourceManager
@@ -54,6 +55,7 @@ def object_detection_process(object_queue,
                 safe_stop_cb=safe_stop
             )
             if object_detector.video_processor is None:
+                time.sleep(0.05)
                 continue
 
             object_detector.video_processor, frame = try_capture_or_mark_for_reopen(

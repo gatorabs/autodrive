@@ -1,4 +1,5 @@
 import os
+import time
 import cv2
 from src.infrastructure.constants.runtime import (
     CAMERA_CAPTURE_HEIGHT,
@@ -43,6 +44,10 @@ class VideoCapture:
         if not self.cap.isOpened():
             raise RuntimeError(f"Não foi possível abrir a fonte de vídeo: {video_source}")
 
+        file_fps = self.cap.get(cv2.CAP_PROP_FPS) if self.is_file else 0
+        self.frame_interval = 1.0 / file_fps if file_fps > 0 else 0.0
+        self._next_frame_at = 0.0
+
         actual_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
@@ -50,7 +55,15 @@ class VideoCapture:
             actual_width != self.output_width or actual_height != self.output_height
         )
 
+    def _wait_for_file_frame(self):
+        now = time.monotonic()
+        if self._next_frame_at > now:
+            time.sleep(self._next_frame_at - now)
+        self._next_frame_at = max(self._next_frame_at, now) + self.frame_interval
+
     def get_frame(self):
+        if self.frame_interval:
+            self._wait_for_file_frame()
         ret, frame = self.cap.read()
 
         if not ret:

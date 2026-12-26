@@ -17,12 +17,24 @@ def manual_video_process(
     total_processing_time = 0
     frame_count = 0
 
+    last_stamp = None
+    fps = 0
+    avg_time = 0
+
     try:
         while shared_controls.manual_mode:
+            stamp = shared_frames.camera_stamp
+            if stamp == last_stamp:
+                if last_stamp is not None and not lane_queue.full():
+                    lane_queue.put(shared_controls.car_info)
+                time.sleep(0.01)
+                continue
             start_time = time.time()
             frame = shared_frames.camera_frame
             if frame is None:
+                time.sleep(0.01)
                 continue
+            last_stamp = stamp
 
             frame_count, fps, avg_time, total_processing_time = update_processing_time(
                 logger=logger,

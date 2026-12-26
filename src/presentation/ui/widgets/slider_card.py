@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 from src.presentation.ui.theme.tokens import Space
@@ -36,6 +37,8 @@ class SliderCard(Card):
 
 
 class SettingsPanel(Card):
+    valuesRestored = Signal()
+
     def __init__(
         self,
         title: str | None,
@@ -85,3 +88,4 @@ class SettingsPanel(Card):
     def set_value(self, key: str, value: float) -> None:
         if key in self.controls:
             self.controls[key].set(value, notify=False)
+            self.valuesRestored.emit()

@@ -17,6 +17,7 @@ class SliderSpec:
     min_value: float
     max_value: float
     step: float = 1.0
+    hint: str = ""
 
 
 _ACCENT_TRACKS = {
@@ -58,6 +59,7 @@ class SliderControl(QWidget):
             accent, _ACCENT_TRACKS["primary"]
         )
         self.setFixedHeight(height)
+        self.setToolTip(spec.hint)
         self.setMinimumWidth(140)
         self._value = self._normalize(value)
         self._value_rect = QRect()
@@ -133,7 +135,9 @@ class SliderControl(QWidget):
             painter.drawLine(QPointF(left, track_y), QPointF(thumb_x, track_y))
 
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(self.glow_color))
+        glow = QColor(self.glow_color)
+        glow.setAlpha(55)
+        painter.setBrush(glow)
         painter.drawEllipse(QPointF(thumb_x, track_y), self.GLOW_R, self.GLOW_R)
 
         thumb_pen = QPen(QColor(Color.PANEL))

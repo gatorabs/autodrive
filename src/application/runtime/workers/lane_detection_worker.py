@@ -32,6 +32,7 @@ def lane_detection_process(lane_queue,
                            verbose=True):
 
     priority_setter("above_normal")
+    cv.setNumThreads(1)
 
     logger = logger_factory("LaneDetection", verbose=verbose)
 
@@ -45,15 +46,20 @@ def lane_detection_process(lane_queue,
     direction = 0
     avg_time = 0
     fps = 0
+    last_stamp = None
 
     try:
         while shared_controls.is_running():
-            start_time = time.time()
-            if shared_controls.safe_stop:
+            stamp = shared_frames.camera_stamp
+            if stamp == last_stamp or shared_controls.safe_stop:
+                time.sleep(0.002)
                 continue
+            start_time = time.time()
             frame = shared_frames.camera_frame
             if frame is None:
+                time.sleep(0.002)
                 continue
+            last_stamp = stamp
 
             try:
                 (edges,

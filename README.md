@@ -19,15 +19,13 @@ runtime alive and attempts to recover when the resource becomes available again.
 ### Desktop dashboard
 
 The desktop UI is a native PySide6 (Qt) application: a left nav rail for
-Home/Manual/Task Manager, a top bar with live Auto/CUDA/Safety status, and a
-resizable split between the live video feeds and a tabbed tuning panel below
-them.
+Home/Manual/Task Manager, a top bar with live Auto/CUDA/Safety status, four live
+video views with a telemetry strip below them, and a tuning panel on the right.
 
 ![Autodrive dashboard with live video feeds and the Camera & Perspective tuning tab](docs/assets/desktop-home.png)
 
-The **Camera & Perspective** tab shown above also plots the four warp points
-on a small live preview — drag a point directly on the plot, or use its
-slider, and both stay in sync.
+The **Perspective** tab plots the four warp points; drag a point on the plot,
+or use its slider, and both stay in sync.
 
 ## Requirements
 
@@ -65,13 +63,13 @@ dashboard in the browser.
 ### 1. Enable WebView in the desktop UI
 
 Open the desktop application, click the **Settings** icon at the bottom of the
-left nav rail, scroll to **Runtime Options**, and enable **WEBVIEW**.
+left nav rail, scroll to **Runtime Options**, and enable **Web view**.
 
 ![Settings dialog with WEBVIEW enabled under Runtime Options](docs/assets/desktop-settings.png)
 
 ### 2. Copy the Flask address from PyCharm
 
-After enabling `WEBVIEW`, the PyCharm PowerShell console prints the Flask
+After enabling **Web view**, the PyCharm PowerShell console prints the Flask
 addresses. Copy the reachable network address, for example
 `http://192.168.15.7:5000`.
 
@@ -105,26 +103,22 @@ to the Flask backend and render the live vehicle feeds and telemetry.
 
 ## Runtime Features
 
-- Live dashboard with lane, edge, and object-detection video feeds in a
-  resizable split above the tuning panel — drag the thin grip between them to
-  give more room to whichever one you're using.
-- Tuning is organized into three tabs — **Camera & Perspective**, **Detection
-  Tuning**, and **Object Detection** — instead of one long scroll. Within
-  Camera & Perspective, video sources and serial ports are kept in visually
-  separated sections so applying one never risks touching the other by
-  mistake.
-- The four perspective warp points can be dragged directly on a small live
-  plot instead of only through sliders — click a corner (TL/TR/BL/BR) and
-  drag; the matching sliders update as you move it, and vice versa.
+- Live dashboard with road, object-detection, edge, and top-down views. Click a
+  view to enlarge it and click again to show all four. Drag the grip to resize
+  the tuning panel.
+- A telemetry strip shows whether the car is driving or why it stopped, plus
+  speed, steering angle, and lane processing time.
+- Tuning is organized into four tabs: **Sources**, **Perspective**, **Lane**,
+  and **Objects**.
+- The four perspective warp points can be dragged directly on a plot as well as
+  adjusted with sliders.
 - Manual Mode for direct speed and steering control, including a visual
   steering wheel and dedicated manual video source.
 - Task Manager view for monitoring Python process count, memory, CPU, IO, and
   per-process priority while the application is running.
 - A consolidated **Settings** screen (gear icon in the nav rail) groups
   detection confidence, stop-ramp behavior, and general values into labeled
-  sections, plus a **Runtime Options** section with the toggles that used to
-  live in a separate Options modal (`WEBVIEW`, `SHOW_ROI`, `SHOW_INFO`,
-  `SEND_LOGS`, `NEW_PID`, `SHOW_LINES`).
+  sections, plus a **Runtime Options** section with the on/off switches.
 - Optional Flask web panel for remote/manual speed control when `WEBVIEW` is
   enabled.
 - Dropdowns (camera/video sources, COM ports, Task Manager's metric picker)

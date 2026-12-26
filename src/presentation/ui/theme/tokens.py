@@ -11,12 +11,13 @@ class Color:
     PANEL_SOFT = "#1e2836"
     SIDEBAR = "#0d1219"
     INPUT_BG = "#0c1119"
+    VIDEO_BG = "#05070b"
     BORDER = "#232c3b"
     BORDER_STRONG = "#3a465c"
 
     TEXT = "#eef2f9"
     MUTED = "#8b97ad"
-    SUBTLE = "#516079"
+    SUBTLE = "#64748f"
 
     PRIMARY = "#2dd4bf"
     PRIMARY_HOVER = "#14b8a6"
@@ -68,15 +69,17 @@ class Type:
 
     DISPLAY = 24
     HEADING = 15
-    BODY = 12
-    LABEL = 11
-    CAPTION = 10
+    BODY = 13
+    LABEL = 12
+    CAPTION = 11
 
 
 class Size:
     SIDEBAR_WIDTH = 88
     MIN_WIDTH = 1200
     MIN_HEIGHT = 760
-    VIDEO_MIN_HEIGHT = 200
+    VIDEO_MIN_HEIGHT = 110
+    TUNING_PANEL_WIDTH = 410
+    TUNING_PANEL_MIN_WIDTH = 340
     ROW_GAP = 10
     TOPBAR_HEIGHT = 60

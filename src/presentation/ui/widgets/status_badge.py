@@ -32,6 +32,9 @@ class StatusBadge(QFrame):
         self.set(text, tone)
 
     def set(self, text: str, tone: str = "muted") -> None:
+        if getattr(self, "_state", None) == (text, tone):
+            return
+        self._state = (text, tone)
         self._text.setText(text.upper())
         self.setProperty("tone", tone)
         style = self.style()

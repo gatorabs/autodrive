@@ -1,6 +1,24 @@
+from concurrent.futures import ProcessPoolExecutor
+
 from src.application.runtime.configuration.system_initializer import SystemInitializer
 from src.application.runtime.orchestration.process_manager import ProcessManager, ProcessTargets
 from src.application.runtime.state import RuntimeControls, SharedFrames, UiControls
+
+
+def detect_cuda_in_subprocess():
+    from src.infrastructure.hardware.cuda_status import CudaStatus, detect_cuda_status
+
+    try:
+        with ProcessPoolExecutor(max_workers=1) as pool:
+            return pool.submit(detect_cuda_status).result(timeout=120)
+    except Exception as exc:
+        return CudaStatus(available=False, message=f"CUDA check failed ({exc}). CPU inference will be used.")
+
+
+def create_yolo_detector(**kwargs):
+    from src.infrastructure.adapters.detection.yolo_object_detector import YoloObjectDetector
+
+    return YoloObjectDetector(**kwargs)
 
 
 def create_initializer():
@@ -17,6 +35,7 @@ def create_initializer():
         serial_ports_lister=SerialCommunicator.list_available_ports,
         false_color=ANSI_RED,
         reset_color=ANSI_RESET,
+        cuda_status_detector=detect_cuda_in_subprocess,
     )
     return initializer, default_settings_store, CALIBRATION_FILE
 
@@ -43,7 +62,6 @@ def build_process_targets() -> ProcessTargets:
     from src.application.runtime.workers.manual_mode_worker import manual_video_process
     from src.application.runtime.workers.object_detection_worker import object_detection_process
     from src.infrastructure.hardware.process_priority import set_process_priority
-    from src.infrastructure.adapters.detection.yolo_object_detector import YoloObjectDetector
     from src.infrastructure.adapters.serial.serial_communicator import SerialCommunicator
     from src.infrastructure.adapters.video.video_source_manager import VideoSourceManager
     from src.presentation.api.web_server.app import start_flask_server
@@ -64,7 +82,7 @@ def build_process_targets() -> ProcessTargets:
         priority_setter=set_process_priority,
         video_source_manager_factory=VideoSourceManager,
         serial_communicator_factory=SerialCommunicator,
-        object_detector_factory=YoloObjectDetector,
+        object_detector_factory=create_yolo_detector,
     )
 
 

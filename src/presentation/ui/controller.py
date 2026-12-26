@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, QThread, QTimer
+from PySide6.QtCore import QObject, Qt, QThread, QTimer
 
 from src.application.runtime.state import control_keys as keys
 from src.bootstrap import (
@@ -51,6 +51,7 @@ class AppController(QObject):
         self.process_timer = QTimer()
         self.process_timer.timeout.connect(self._tick_processes)
         self.frame_timer = QTimer()
+        self.frame_timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.frame_timer.timeout.connect(self._tick_frames)
 
         self._persist_timers: dict[str, QTimer] = {}
@@ -122,6 +123,7 @@ class AppController(QObject):
         if current_manual_mode:
             self.main_window.manual_view.sync_car_info()
         self.main_window.home_view.sync_dynamic_ranges()
+        self.main_window.home_view.sync_telemetry()
         self.main_window.sync_state(
             current_manual_mode, self.shared_controls.safe_stop, self.shared_controls.object_safe_stop
         )

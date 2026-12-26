@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from src.application.runtime.state import control_keys as keys
 from src.domain.constants.calibration_ranges import MANUAL_DIRECTION_RANGE, MANUAL_SPEED_RANGE
@@ -22,63 +22,70 @@ class ManualView(QWidget):
         super().__init__(parent)
         self.controller = controller
 
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(Space.MD, Space.SM, Space.MD, Space.SM)
+        outer.setSpacing(Size.ROW_GAP)
+
+        self.video = VideoTile("Driver view", "Waiting for the camera", "lane")
+        outer.addWidget(self.video, 1)
+
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
+        scroll.setFixedWidth(Size.TUNING_PANEL_WIDTH)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         outer.addWidget(scroll)
+        side = QWidget()
+        scroll.setWidget(side)
+        column = QVBoxLayout(side)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(Size.ROW_GAP)
 
-        content = QWidget()
-        scroll.setWidget(content)
-        grid = QGridLayout(content)
-        grid.setContentsMargins(Space.MD, Space.SM, Space.MD, Space.LG)
-        grid.setHorizontalSpacing(Size.ROW_GAP)
-        grid.setVerticalSpacing(Size.ROW_GAP)
-        grid.setColumnStretch(0, 1)
-        grid.setColumnStretch(1, 1)
-
-        self.video = VideoTile("Manual Video", "Waiting for manual frame", "lane")
-        grid.addWidget(self.video, 0, 0, 1, 2)
-
-        source_card = Card("Manual Source", accent="secondary", icon_name="camera")
-        sources = [f"Camera {c}" for c in controller.tk_controls.get(keys.DETECTED_CAMERAS, [])] + get_video_files_from_folder()
-        default = self._display_source(controller.init_data.get(keys.LANE_SOURCE_TAB2, ""))
-        self.source_combo = ComboBox()
-        self.source_combo.setEditable(True)
-        self.source_combo.addItems(sources)
-        self.source_combo.setCurrentText(default)
-        source_card.body_layout.addWidget(self.source_combo)
-
-        row = QHBoxLayout()
-        apply_btn = QPushButton("Apply")
-        apply_btn.setProperty("variant", "primary")
-        apply_btn.clicked.connect(self.apply_source)
-        refresh_btn = QPushButton("Refresh")
-        refresh_btn.clicked.connect(self.refresh_sources)
-        row.addWidget(apply_btn)
-        row.addWidget(refresh_btn)
-        source_card.body_layout.addLayout(row)
-        grid.addWidget(source_card, 1, 0, Qt.AlignmentFlag.AlignTop)
+        self.wheel_card = Card("Steering")
+        self.wheel = SteeringWheel(controller.tk_controls.get(keys.MANUAL_DIRECTION, 90))
+        self.wheel.angleChanged.connect(self._wheel_drag)
+        self.wheel_card.body_layout.addWidget(self.wheel, 0, Qt.AlignmentFlag.AlignHCenter)
+        column.addWidget(self.wheel_card)
 
         self.control_card = SliderCard(
-            "Manual Control",
+            "Controls",
             [
-                SliderSpec(keys.MANUAL_DIRECTION, "Direction", *MANUAL_DIRECTION_RANGE),
+                SliderSpec(keys.MANUAL_DIRECTION, "Direction (90 is straight)", *MANUAL_DIRECTION_RANGE),
                 SliderSpec(keys.MANUAL_SPEED, "Speed", *MANUAL_SPEED_RANGE),
             ],
             controller.tk_controls,
             controller.calibration_data,
             self._manual_slider_changed,
             accent="secondary",
-            icon_name="manual",
         )
-        grid.addWidget(self.control_card, 1, 1, Qt.AlignmentFlag.AlignTop)
+        self.control_card.setProperty("accent", "")
+        stop_btn = QPushButton("STOP CAR")
+        stop_btn.setProperty("variant", "danger")
+        stop_btn.setMinimumHeight(48)
+        stop_btn.clicked.connect(lambda: self.control_card.controls[keys.MANUAL_SPEED].set(0))
+        self.control_card.body_layout.addWidget(stop_btn)
+        column.addWidget(self.control_card)
 
-        self.wheel_card = Card("Steering Wheel", accent="secondary", icon_name="manual")
-        self.wheel = SteeringWheel(controller.tk_controls.get(keys.MANUAL_DIRECTION, 90))
-        self.wheel.angleChanged.connect(self._wheel_drag)
-        self.wheel_card.body_layout.addWidget(self.wheel, 0, Qt.AlignmentFlag.AlignHCenter)
-        grid.addWidget(self.wheel_card, 2, 0, 1, 2, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        source_card = Card("Camera")
+        sources = [f"Camera {c}" for c in controller.tk_controls.get(keys.DETECTED_CAMERAS, [])] + get_video_files_from_folder()
+        default = self._display_source(controller.init_data.get(keys.LANE_SOURCE_TAB2, ""))
+        self.source_combo = ComboBox()
+        self.source_combo.setEditable(True)
+        self.source_combo.setSizeAdjustPolicy(ComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.source_combo.addItems(sources)
+        self.source_combo.setCurrentText(default)
+        source_card.body_layout.addWidget(self.source_combo)
+
+        row = QHBoxLayout()
+        apply_btn = QPushButton("Use this camera")
+        apply_btn.setProperty("variant", "primary")
+        apply_btn.clicked.connect(self.apply_source)
+        refresh_btn = QPushButton("Search again")
+        refresh_btn.clicked.connect(self.refresh_sources)
+        row.addWidget(apply_btn)
+        row.addWidget(refresh_btn)
+        source_card.body_layout.addLayout(row)
+        column.addWidget(source_card)
+        column.addStretch(1)
 
     def apply_source(self) -> None:
         selected = self._clean_source(self.source_combo.currentText())
