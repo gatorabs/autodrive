@@ -4,6 +4,65 @@ import numpy as np
 from src.infrastructure.vision.perspective_transform import bird_eye_full
 
 
+ACCENT = (255, 150, 80)
+EDGE = (255, 225, 170)
+LINE = (255, 255, 255)
+CORNER = 14
+_region_cache = {}
+
+
+def _region(shape, warp_points):
+    key = (shape[:2], tuple(warp_points))
+    if key not in _region_cache:
+        tl_x, tl_y, tr_x, tr_y, bl_x, bl_y, br_x, br_y = warp_points
+        pts = np.array([[tl_x, tl_y], [tr_x, tr_y], [br_x, br_y], [bl_x, bl_y]], np.int32)
+        x, y, w, h = cv.boundingRect(pts)
+        x0, y0 = max(x, 0), max(y, 0)
+        x1, y1 = max(min(x + w, shape[1]), x0), max(min(y + h, shape[0]), y0)
+        region = None
+        if x1 > x0 and y1 > y0:
+            mask = np.zeros((y1 - y0, x1 - x0), np.uint8)
+            cv.fillConvexPoly(mask, pts - (x0, y0), 255, cv.LINE_AA)
+            ramp = np.linspace(0.08, 0.48, y1 - y0, dtype=np.float32)[:, None]
+            alpha = mask.astype(np.float32) / 255.0 * ramp
+            keep = cv.merge([1.0 - alpha] * 3)
+            tint = cv.merge([alpha * channel for channel in ACCENT])
+            region = (slice(y0, y1), slice(x0, x1)), mask, keep, tint
+        _region_cache.clear()
+        _region_cache[key] = [tuple(map(int, point)) for point in pts], region
+    return _region_cache[key]
+
+
+def _draw_area(frame, warp_points, edges):
+    (tl, tr, br, bl), region = _region(frame.shape, warp_points)
+    if region is not None:
+        area, mask, keep, tint = region
+        roi = frame[area]
+        roi[:] = cv.add(cv.multiply(roi, keep, dtype=cv.CV_32F), tint, dtype=cv.CV_8U)
+        roi[cv.bitwise_and(edges[area], mask) > 0] = EDGE
+
+    cv.line(frame, tl, bl, ACCENT, 2, cv.LINE_AA)
+    cv.line(frame, tr, br, ACCENT, 2, cv.LINE_AA)
+    for corner, first, second in ((tl, tr, bl), (tr, tl, br), (br, bl, tr), (bl, br, tl)):
+        for other in (first, second):
+            step = np.subtract(other, corner).astype(float)
+            end = np.add(corner, step / max(np.linalg.norm(step), 1) * CORNER).astype(int)
+            cv.line(frame, corner, tuple(map(int, end)), LINE, 2, cv.LINE_AA)
+    return tl, tr
+
+
+def _draw_distance(frame, value, x, y, align_right):
+    if not np.isfinite(value):
+        return
+    text = f"{value:.0f}"
+    (width, height), _ = cv.getTextSize(text, cv.FONT_HERSHEY_SIMPLEX, 0.4, 1)
+    left = max(x - (width + 12 if align_right else 0), 0)
+    top = max(y - height - 14, 0)
+    box = frame[top:top + height + 8, left:left + width + 12]
+    box[:] = (box * 0.4).astype(np.uint8)
+    cv.putText(frame, text, (left + 6, top + height + 4), cv.FONT_HERSHEY_SIMPLEX, 0.4, LINE, 1, cv.LINE_AA)
+
+
 def draw_overlays(frame, distances, warp_points=None, edges=None,
                   has_ref=False, show_info=None, fps=0, ms=0, mapped_direction=90,
                   roi=None, left_lines=None, right_lines=None, show_roi_lines=False,
@@ -22,32 +81,13 @@ def draw_overlays(frame, distances, warp_points=None, edges=None,
     font_color = draw_overlays.font_props["color"]
     thickness = draw_overlays.font_props["thickness"]
 
-    overlay = frame.copy()
-
     if warp_points and edges is not None:
-        tl_x, tl_y, tr_x, tr_y, bl_x, bl_y, br_x, br_y = warp_points
-        pts = np.array([[tl_x, tl_y], [tr_x, tr_y], [br_x, br_y], [bl_x, bl_y]],
-                       np.int32).reshape((-1, 1, 2))
-
-        mask = np.zeros(frame.shape[:2], dtype=np.uint8)
-        cv.fillPoly(mask, [pts], 255)
-        edge_mask = cv.bitwise_and(edges, edges, mask=mask)
-        frame[edge_mask == 255] = (0, 255, 255)
-        cv.fillPoly(overlay, [pts], (0, 255, 0))
-        frame = cv.addWeighted(overlay, 0.3, frame, 0.7, 0)
-        cv.polylines(frame, [pts], True, (255, 0, 0), 2)
-
-        avg_left, avg_right = distances
+        top_left, top_right = _draw_area(frame, warp_points, edges)
 
         if has_ref:
-            center_x = (tl_x + tr_x) // 2
-            mid_y = (tl_y + tr_y) // 2 + 50
-            radius = 40
-
-            cv.putText(frame,
-                       f"L:{avg_left:.1f} R:{avg_right:.1f}",
-                       (center_x - 60, mid_y - radius - 10),
-                       font, font_scale, font_color, thickness)
+            avg_left, avg_right = distances
+            _draw_distance(frame, avg_left, top_left[0], top_left[1], False)
+            _draw_distance(frame, avg_right, top_right[0], top_left[1], True)
 
         if roi is not None and show_roi_lines:
             _, _, inv_M = bird_eye_full(frame, warp_points, draw_on=None, inv_matrix=True)

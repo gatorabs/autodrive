@@ -11,6 +11,12 @@ from src.infrastructure.constants.runtime import (
     DISPLAY_FRAME_HEIGHT,
     DISPLAY_FRAME_WIDTH,
 )
+from src.infrastructure.vision.detection_overlay import (
+    PERSON,
+    SIGN,
+    draw_detection_area,
+    draw_detection_box,
+)
 from src.infrastructure.vision.traffic_light_analysis import process_traffic_light_roi
 
 from src.infrastructure.data.repository.model_registry_repository import load_active_model
@@ -26,7 +32,8 @@ DEFAULT_TRAFFIC_LIGHT_CONFIDENCE = 0.35
 BASE_CONF_KEY = "BaseConf"
 CUSTOM_CONF_KEY = "CustomConf"
 TRAFFIC_LIGHT_CONF_KEY = "SemaforoConf"
-CUSTOM_BOX_COLOR = (255, 140, 0)
+CUSTOM_NAMES = {"PLACA_PARE": "Pare", "PLACA_DESVIO": "Desvio", "PLACA_LOMBADA": "Lombada"}
+TRAFFIC_LIGHT_NAMES = {"Red": "Vermelho", "Yellow": "Amarelo", "Green": "Verde"}
 PERSON_REGION_WIDTH_KEY = "PeopleRegion"
 DEFAULT_PERSON_REGION_PERCENT = 33
 CUSTOM_NMS_IOU_THRESHOLD = 0.45
@@ -344,19 +351,7 @@ class YoloObjectDetector:
             left_person_boundary = max(0, frame_center_x - half_region_width)
             right_person_boundary = min(frame_width - 1, frame_center_x + half_region_width)
 
-            overlay = frame.copy()
-            cv2.rectangle(
-                overlay,
-                (left_person_boundary, 0),
-                (right_person_boundary, frame_height - 1),
-                (255, 0, 0),
-                -1,
-            )
-            cv2.addWeighted(overlay, 0.2, frame, 0.8, 0, frame)
-
-            line_color = (255, 0, 0)
-            cv2.line(frame, (left_person_boundary, 0), (left_person_boundary, frame_height), line_color, 2)
-            cv2.line(frame, (right_person_boundary, 0), (right_person_boundary, frame_height), line_color, 2)
+            marks = []
 
             for result in results:
                 for box in result.boxes:
@@ -376,9 +371,7 @@ class YoloObjectDetector:
                             continue
 
                         person_detected = True
-                        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-                        cv2.putText(frame, "Person", (x1, y1 - 10),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+                        marks.append(((x1, y1, x2, y2), "Pessoa", PERSON))
 
             if custom_results:
                 custom_conf_threshold = custom_conf or self.custom_default_conf
@@ -434,37 +427,22 @@ class YoloObjectDetector:
                         roi = frame[y1:y2, x1:x2]
                         active_color, color_bgr, traffic_light_state = process_traffic_light_roi(roi)
 
-                        y_div1 = y1 + box_height // 3
-                        y_div2 = y1 + 2 * (box_height // 3)
-
-                        cv2.line(frame, (x1, y_div1), (x2, y_div1), (255, 255, 255), 1)
-                        cv2.line(frame, (x1, y_div2), (x2, y_div2), (255, 255, 255), 1)
-                        cv2.rectangle(frame, (x1, y1), (x2, y2), color_bgr, 2)
-                        cv2.putText(
-                            frame,
-                            f"TL: {active_color}",
-                            (x1, y1 - 20),
-                            cv2.FONT_HERSHEY_SIMPLEX,
-                            0.5,
+                        marks.append((
+                            (x1, y1, x2, y2),
+                            TRAFFIC_LIGHT_NAMES.get(active_color, "Semaforo"),
                             color_bgr,
-                            2,
-                        )
+                        ))
                         detected_custom_labels.add(label)
                         continue
 
                     if detection["conf"] < custom_conf_threshold:
                         continue
                     detected_custom_labels.add(label)
-                    cv2.rectangle(frame, (x1, y1), (x2, y2), CUSTOM_BOX_COLOR, 2)
-                    cv2.putText(
-                        frame,
-                        label,
-                        (x1, y1 - 10),
-                        cv2.FONT_HERSHEY_SIMPLEX,
-                        0.5,
-                        CUSTOM_BOX_COLOR,
-                        2,
-                    )
+                    marks.append(((x1, y1, x2, y2), CUSTOM_NAMES.get(label, label), SIGN))
+
+            draw_detection_area(frame, left_person_boundary, right_person_boundary, person_detected)
+            for box, text, color in marks:
+                draw_detection_box(frame, box, text, color)
 
             return DetectionResult.from_labels(
                 person_detected=person_detected,

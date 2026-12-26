@@ -1,14 +1,22 @@
 # Autodrive
 
 Python application for controlling and monitoring an autonomous car, with a
-Qt Quick (QML) desktop interface, OpenCV/YOLO video processing, and serial
-communication with the microcontroller.
+Qt Quick (QML) desktop interface, OpenCV lane detection, YOLO object detection,
+and serial communication with the microcontroller.
 
-Autodrive is designed as a resilient real-time control dashboard: cameras,
-serial ports, control parameters, detection thresholds, perspective points, PID
-values, and runtime flags can be changed while the system is running. If a
-microcontroller or camera source is disconnected, the application keeps the
-runtime alive and attempts to recover when the resource becomes available again.
+Cameras, serial ports, detection thresholds, perspective points, PID values and
+runtime flags can be changed while the system is running. If a microcontroller
+or camera source is disconnected, the application keeps running and recovers
+when the resource is available again.
+
+## Contents
+
+- [Demo](#demo)
+- [Interface](#interface): [Dirigir](#dirigir-drive), [Manual](#manual),
+  [Ajustes](#ajustes-settings), [Sistema](#sistema-system)
+- [Requirements](#requirements) and [How To Run](#how-to-run)
+- [Cameras, Videos And Models](#cameras-videos-and-models)
+- [Architecture](#architecture)
 
 ## Demo
 
@@ -16,18 +24,100 @@ runtime alive and attempts to recover when the resource becomes available again.
 
 ![Autonomous car driving on a marked track](docs/assets/autonomous-car-demo.gif)
 
-### Interface
+## Interface
 
-A single dark interface written in QML. Python does the processing; the QML
-files in `src/presentation/ui/qml` only display data and send commands. A dock
-at the bottom switches between **Dirigir**, **Manual**, **Ajustes** and
-**Sistema**, next to the power button.
+A single dark interface written in QML, with labels in Portuguese. Python does
+the processing; the files in `src/presentation/ui/qml` only display data and
+send commands. The dock at the bottom switches between the four tabs, and the
+round power button stops the car from any of them and holds it stopped until it
+is pressed again. The physical safety button keeps working independently.
 
-![Driving screen with the car on the lane and live video](docs/assets/desktop-home.png)
+The screenshots use the sample videos in `resources/test_videos`, without a
+serial port connected.
 
-In **Ajustes > Perspectiva**, drag the four corners directly on the road video.
+### Dirigir (drive)
 
-![Perspective settings with draggable corners](docs/assets/desktop-settings.png)
+![Driving screen with car information, lane video, object detection and edges](docs/assets/desktop-home.png)
+
+The left panel shows:
+
+- the driving state (autonomous, manual or stopped) and whether the GPU is used;
+- the motor value sent to the car, from 0 to 255 (labelled `rpm`; it is not a
+  measured rotation);
+- steering angle and position in the lane;
+- person, traffic light and sign detected ahead;
+- lane detection time, object detection rate, serial port, and the target
+  distance to the line.
+
+The right side shows one large video and two thumbnails. Click a thumbnail to
+swap it with the large one.
+
+- **Pista:** the detection area on the road, the detected lines, and the
+  distance in pixels to each side.
+- **Objetos:** the stop zone in the middle of the image and a box for each
+  detected person, sign or traffic light. The zone turns amber when a person who
+  counts for stopping is inside it.
+- **Bordas:** the edges used by the lane detection.
+
+### Manual
+
+![Manual mode with driver video, steering wheel, direction and speed](docs/assets/desktop-manual.png)
+
+Driver video, steering wheel, direction and speed controls, and the camera used
+in this mode. Opening the tab asks for confirmation before switching to manual:
+the speed starts at zero and the steering keeps its last angle. Going back to
+**Dirigir** asks again before the car follows the lane on its own.
+
+### Ajustes (settings)
+
+Every value is applied while the system runs. **Salvar como padrão** keeps the
+current values as defaults and **Restaurar padrão** brings them back.
+
+#### Fontes e portas (sources and ports)
+
+Road and object cameras or videos, control port and safety stop port.
+
+![Video sources and serial ports](docs/assets/desktop-settings-sources.png)
+
+#### Perspectiva (perspective)
+
+Drag the four corners over the road, or fine tune each one. The top view shows
+the warped result.
+
+![Perspective settings with draggable corners and top view](docs/assets/desktop-settings.png)
+
+#### Faixa (lane)
+
+Speed, target distance, followed line, edge sensitivity and PID gains.
+
+![Lane settings](docs/assets/desktop-settings-lane.png)
+
+#### Objetos (objects)
+
+Minimum person size, width of the stop zone, and minimum size of signs and
+traffic lights. A person smaller than the minimum is ignored: it does not stop
+the car and gets no box.
+
+![Object detection settings](docs/assets/desktop-settings-objects.png)
+
+#### Avançado (advanced)
+
+Detection confidence, stop ramps, time stopped at a sign and detour counter.
+
+![Advanced settings](docs/assets/desktop-settings-advanced.png)
+
+#### Opções (options)
+
+Text over the road video (off by default), detected lines, separate top view
+window, PID version 2 and serial message log.
+
+![Options](docs/assets/desktop-settings-options.png)
+
+### Sistema (system)
+
+Priority, memory, CPU and IO of each Python process.
+
+![System screen with per-process memory and CPU](docs/assets/desktop-task-manager.png)
 
 ## Requirements
 
@@ -54,26 +144,8 @@ On startup, the application shows a boot screen while it detects available
 cameras, lists serial ports, loads settings from `config/`, and reports CUDA
 availability, then opens the main dashboard.
 
-## Runtime Features
-
-- **Dirigir:** speed, steering, a speed gauge, steering and lane
-  position bars, person, traffic light and sign states, detection rates, one large video and two
-  thumbnails. Click a thumbnail to swap it with the large one.
-- **Manual:** driver video, steering wheel, direction and speed controls.
-- **Ajustes:** video sources and serial ports, perspective, lane, objects,
-  advanced values, options, and saving or restoring defaults.
-- **Sistema:** memory, CPU, IO and priority of each Python process.
-- The power button stops the car from any screen and holds it until it
-  is pressed again. The physical safety button keeps working independently.
-
-Most mutable values are stored in JSON files under `config/` and synchronized
-with the shared runtime state. Slider changes are debounced before being
-persisted, so the UI stays responsive while still keeping calibration values up
-to date.
-
-![Manual mode with live video and the steering wheel](docs/assets/desktop-manual.png)
-
-![System screen with per-process memory and CPU](docs/assets/desktop-task-manager.png)
+Settings are stored in JSON files under `config/` and synchronized with the
+shared runtime state. Slider changes are debounced before being saved.
 
 ## Resilience
 
