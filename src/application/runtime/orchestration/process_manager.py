@@ -14,8 +14,6 @@ class ProcessTargets:
     lane: Callable = _missing_target
     object_detection: Callable = _missing_target
     manual_video: Callable = _missing_target
-    web_server: Callable = _missing_target
-    web_server_shutdown: Callable = _missing_target
     lane_overlay_renderer: Callable = _missing_target
     logger_factory: Callable = _missing_target
     priority_setter: Callable = _missing_target
@@ -33,7 +31,6 @@ class ProcessManager:
         user_flags,
         *,
         targets: ProcessTargets | None = None,
-        shutdown_url: str = "",
         process_factory=mp.Process,
         queue_factory=mp.Queue,
         logger=None,
@@ -43,13 +40,11 @@ class ProcessManager:
         self.tk_controls = tk_controls
         self.user_flags = user_flags
         self.targets = targets or ProcessTargets()
-        self.shutdown_url = shutdown_url
         self.process_factory = process_factory
 
         self.lane_queue = queue_factory(maxsize=10)
         self.object_queue = queue_factory(maxsize=10)
         self.processes = []
-        self.flask_proc = None
         self.lane_proc = None
         self.object_proc = None
         self.manual_proc = None
@@ -191,34 +186,6 @@ class ProcessManager:
             current_manual_mode, last_manual_mode, self.enable_manual_mode, self.disable_manual_mode
         )
         return (self.lane_proc, self.object_proc, self.manual_proc), last_manual_mode
-
-    def handle_flask_process(self, current_webview, last_webview):
-        def start_flask():
-            self._start_process(
-                "flask_proc",
-                "flask",
-                self.targets.web_server,
-                None,
-                self.shared_frames,
-                self.shared_controls,
-            )
-
-        def stop_flask():
-            if self.flask_proc:
-                self.logger.warning("Encerrando Server Flask via /shutdown.")
-
-                self.targets.web_server_shutdown(self.shutdown_url, self.logger)
-
-                if self.flask_proc.is_alive():
-                    self.logger.info("Flask Server 'Vivo', finalizando processo.")
-
-                self._terminate_process("flask_proc", "Matando Flask Process.")
-
-        last_webview = self._handle_state_change(
-            current_webview, last_webview, start_flask, stop_flask
-        )
-
-        return self.flask_proc, last_webview
 
     @staticmethod
     def _handle_state_change(current_flag, last_flag, on_enable, on_disable):

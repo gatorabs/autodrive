@@ -1,8 +1,8 @@
 # Autodrive
 
 Python application for controlling and monitoring an autonomous car, with a
-PySide6 (Qt) desktop UI, OpenCV/YOLO video processing, serial communication
-with the microcontroller, and an optional Flask web panel.
+Qt Quick (QML) desktop interface, OpenCV/YOLO video processing, and serial
+communication with the microcontroller.
 
 Autodrive is designed as a resilient real-time control dashboard: cameras,
 serial ports, control parameters, detection thresholds, perspective points, PID
@@ -16,16 +16,18 @@ runtime alive and attempts to recover when the resource becomes available again.
 
 ![Autonomous car driving on a marked track](docs/assets/autonomous-car-demo.gif)
 
-### Desktop dashboard
+### Interface
 
-The desktop UI is a native PySide6 (Qt) application: a left nav rail for
-Home/Manual/Task Manager, a top bar with live Auto/CUDA/Safety status, four live
-video views with a telemetry strip below them, and a tuning panel on the right.
+A single dark interface written in QML. Python does the processing; the QML
+files in `src/presentation/ui/qml` only display data and send commands. A dock
+at the bottom switches between **Dirigir**, **Manual**, **Ajustes** and
+**Sistema**, next to the power button.
 
-![Autodrive dashboard with live video feeds and the Camera & Perspective tuning tab](docs/assets/desktop-home.png)
+![Driving screen with the car on the lane and live video](docs/assets/desktop-home.png)
 
-The **Perspective** tab plots the four warp points; drag a point on the plot,
-or use its slider, and both stay in sync.
+In **Ajustes > Perspectiva**, drag the four corners directly on the road video.
+
+![Perspective settings with draggable corners](docs/assets/desktop-settings.png)
 
 ## Requirements
 
@@ -52,91 +54,26 @@ On startup, the application shows a boot screen while it detects available
 cameras, lists serial ports, loads settings from `config/`, and reports CUDA
 availability, then opens the main dashboard.
 
-![Autodrive boot screen with progress and CUDA status](docs/assets/desktop-boot.png)
-
-## Optional WebView Frontend
-
-The desktop application can expose a Flask API/WebView backend that is consumed
-by the React frontend in `frontend/`. Use this flow when you want to run the web
-dashboard in the browser.
-
-### 1. Enable WebView in the desktop UI
-
-Open the desktop application, click the **Settings** icon at the bottom of the
-left nav rail, scroll to **Runtime Options**, and enable **Web view**.
-
-![Settings dialog with WEBVIEW enabled under Runtime Options](docs/assets/desktop-settings.png)
-
-### 2. Copy the Flask address from PyCharm
-
-After enabling **Web view**, the PyCharm PowerShell console prints the Flask
-addresses. Copy the reachable network address, for example
-`http://192.168.15.7:5000`.
-
-![Flask address printed in the PyCharm PowerShell console](docs/assets/webview-flask-address.png)
-
-### 3. Point the frontend to the Flask API
-
-Open `frontend/src/config/api.ts` and set the API base URL to the address printed
-by Flask:
-
-```ts
-const DEFAULT_API_BASE_URL = "http://192.168.15.7:5000";
-```
-
-You can also use `VITE_API_BASE_URL` if you prefer environment-based
-configuration, but editing `api.ts` is the simplest local setup.
-
-### 4. Install and run the frontend
-
-From the `frontend/` directory:
-
-```powershell
-npm i
-npm run dev
-```
-
-Then open the Vite URL shown in the terminal. The web dashboard should connect
-to the Flask backend and render the live vehicle feeds and telemetry.
-
-![Web dashboard connected to the Flask backend](docs/assets/webview-dashboard.png)
-
 ## Runtime Features
 
-- Live dashboard with road, object-detection, edge, and top-down views. Click a
-  view to enlarge it and click again to show all four. Drag the grip to resize
-  the tuning panel.
-- A telemetry strip shows whether the car is driving or why it stopped, plus
-  speed, steering angle, and lane processing time.
-- Tuning is organized into four tabs: **Sources**, **Perspective**, **Lane**,
-  and **Objects**.
-- The four perspective warp points can be dragged directly on a plot as well as
-  adjusted with sliders.
-- Manual Mode for direct speed and steering control, including a visual
-  steering wheel and dedicated manual video source.
-- Task Manager view for monitoring Python process count, memory, CPU, IO, and
-  per-process priority while the application is running.
-- A consolidated **Settings** screen (gear icon in the nav rail) groups
-  detection confidence, stop-ramp behavior, and general values into labeled
-  sections, plus a **Runtime Options** section with the on/off switches.
-- Optional Flask web panel for remote/manual speed control when `WEBVIEW` is
-  enabled.
-- Dropdowns (camera/video sources, COM ports, Task Manager's metric picker)
-  ignore mouse-wheel scrolling, so scrolling past one while tuning sliders
-  can't silently change its selection.
-- The status pill at the bottom of the window is a transient toast: it shows
-  feedback from your last action (sources applied, defaults saved, a warning)
-  for a few seconds, then reverts to an idle state on its own instead of
-  staying stuck on the last message.
+- **Dirigir:** speed, steering, a speed gauge, steering and lane
+  position bars, person, traffic light and sign states, detection rates, one large video and two
+  thumbnails. Click a thumbnail to swap it with the large one.
+- **Manual:** driver video, steering wheel, direction and speed controls.
+- **Ajustes:** video sources and serial ports, perspective, lane, objects,
+  advanced values, options, and saving or restoring defaults.
+- **Sistema:** memory, CPU, IO and priority of each Python process.
+- The power button stops the car from any screen and holds it until it
+  is pressed again. The physical safety button keeps working independently.
 
 Most mutable values are stored in JSON files under `config/` and synchronized
 with the shared runtime state. Slider changes are debounced before being
 persisted, so the UI stays responsive while still keeping calibration values up
 to date.
 
-![Manual Mode with live video, controls, and the steering wheel](docs/assets/desktop-manual.png)
+![Manual mode with live video and the steering wheel](docs/assets/desktop-manual.png)
 
-![Task Manager view with per-process memory/CPU/IO](docs/assets/desktop-task-manager.png)
+![System screen with per-process memory and CPU](docs/assets/desktop-task-manager.png)
 
 ## Resilience
 
@@ -159,12 +96,10 @@ to date.
   <strong>Alert:</strong> For a good real-time experience, it is important to use a PyTorch installation with CUDA and a compatible NVIDIA GPU. Without CUDA, inference may be slow and affect the dashboard's smoothness.
 </div>
 
-- Camera capture, lane detection, object detection, serial sending, Flask, and
+- Camera capture, lane detection, object detection, serial sending, and
   manual mode run in separate processes when enabled.
-- The desktop UI renders live frames only for the active view and pauses Task
-  Manager refreshes when the view is not visible.
-- Video frames are resized to fit the available UI area, and slider persistence is
-  debounced to avoid excessive disk writes.
+- The interface decodes only the video shown on the current screen, and slider
+  persistence is debounced to avoid excessive disk writes.
 
 ## GPU And Inference Performance
 
@@ -193,11 +128,8 @@ YOLO image size, lower camera FPS, or use lighter test videos.
 
 ## Ports And Interfaces
 
-- Desktop UI: PySide6 (Qt), started by the main application process.
-- Web server: Flask at `http://localhost:5000`, enabled when `WEBVIEW` is turned
-  on in the UI/settings.
-- Shutdown Flask: `http://localhost:5000/shutdown`.
-- Serial: port selected through the UI/settings, usually `SENDER_COM`.
+- Interface: Qt Quick, started by the main application process.
+- Serial: control and safety ports selected in **Ajustes > Fontes e portas**.
 
 ## Cameras, Videos And Models
 
@@ -256,8 +188,8 @@ weight files.
 1. `main.py` creates shared controls with `multiprocessing.Manager`.
 2. The UI prepares startup flags and calibration values.
 3. `ProcessManager` starts backend processes and serial transmission.
-4. Based on the flags, camera, lane detection, object detection, manual mode,
-   and Flask processes are started or stopped.
+4. Based on the flags, camera, lane detection, object detection, and manual mode
+   processes are started or stopped.
 5. Frames and telemetry move through shared dictionaries and queues.
 6. Serial transmission publishes direction, speed, and traffic light state to
    the microcontroller.
@@ -268,7 +200,7 @@ weight files.
 - `src/domain`: models, constants, and decision rules without IO dependencies.
 - `src/infrastructure`: adapters, compatibility facades, persistence, logging,
   and integrations with camera, serial, OpenCV, and YOLO.
-- `src/presentation`: desktop UI, visual elements, and the Flask web API.
+- `src/presentation`: the QML interface and the video overlay rendering.
 - `utils/model_trainer`: YOLO training scripts and artifacts.
 - `microcontroller`: microcontroller code.
 
@@ -282,8 +214,8 @@ domain:
 - `application` coordinates processes, startup, and shared state.
 - `infrastructure` integrates IO and technical services: camera, serial,
   OpenCV, YOLO, JSON, and logging.
-- `presentation` contains the desktop UI, visual rendering, and Flask API
-  endpoints exposed to the user.
+- `presentation` contains the QML interface and visual rendering exposed to the
+  user.
 
 Shared state still uses `multiprocessing.Manager().dict()`, but access should
 gradually go through the wrappers in `src/application/state` to reduce scattered

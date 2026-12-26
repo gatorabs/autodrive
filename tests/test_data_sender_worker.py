@@ -61,6 +61,36 @@ class DataSenderWorkerTest(unittest.TestCase):
         self.assertLess(min(payload[1] for payload in sent), 200)
         self.assertEqual(sent[-1][1], 200)
 
+    def test_screen_stop_holds_while_safety_monitor_clears_emergency_flag(self):
+        shared = RuntimeControls({"RUNNING": True, "SENDER_COM": "N/A"})
+        sent = []
+
+        class Serial(_Silent):
+            def ensure_connection(self):
+                return True
+
+            def send(self, payload, verbose=False):
+                sent.append(payload)
+                shared.emergency_stop = 0
+                if len(sent) == 3:
+                    shared.ui_stop = True
+                if len(sent) == 30:
+                    shared["RUNNING"] = False
+
+        lanes = [{"CAR_SPEED_DATA": 200, "CAR_DIRECTION_DATA": 90}] * 30
+        data_sender_process(
+            lane_queue=_Queue(lanes),
+            object_queue=_Queue(),
+            shared_controls=shared,
+            tk_controls=UiControls({}),
+            logger_factory=lambda *a, **k: _Silent(),
+            serial_communicator_factory=lambda **k: Serial(),
+            priority_setter=lambda level: None,
+        )
+
+        self.assertEqual(sent[0][1], 200)
+        self.assertEqual([payload[1] for payload in sent[3:]], [0] * 27)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,16 @@
+singleton Theme 1.0 Theme.qml
+Card 1.0 Card.qml
+AppButton 1.0 AppButton.qml
+AppSlider 1.0 AppSlider.qml
+AppCombo 1.0 AppCombo.qml
+SliderGroups 1.0 SliderGroups.qml
+VideoView 1.0 VideoView.qml
+CarInfo 1.0 CarInfo.qml
+Gauge 1.0 Gauge.qml
+CenterBar 1.0 CenterBar.qml
+StateTile 1.0 StateTile.qml
+Dock 1.0 Dock.qml
+DrivePage 1.0 DrivePage.qml
+ManualPage 1.0 ManualPage.qml
+SettingsPage 1.0 SettingsPage.qml
+SystemPage 1.0 SystemPage.qml

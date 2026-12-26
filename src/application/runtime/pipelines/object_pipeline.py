@@ -20,6 +20,7 @@ def publish_results(
 
     try:
         shared_frames.object_frame = encode_frame(frame)
+        shared_frames["DETECTION"] = object_data.to_payload()
     except Exception as e:
         logger.error(f"Erro ao codificar frames: {e}")
 

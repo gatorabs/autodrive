@@ -1,3 +1,5 @@
+import math
+
 import cv2 as cv
 import time
 from typing import Callable
@@ -20,6 +22,13 @@ from src.application.runtime.services.control.pid_controller_service import (
 )
 from src.domain.models.data.lane_data import LaneData
 from src.infrastructure.vision.opencv_windows import toggle_named_window
+
+
+def lane_offset(left, right):
+    total = left + right
+    if not math.isfinite(total) or total <= 0:
+        return 0.0
+    return round((left - right) / total, 2)
 
 
 def lane_detection_process(lane_queue,
@@ -138,6 +147,8 @@ def lane_detection_process(lane_queue,
                 start_time=start_time,
                 total_time=total_processing_time,
                 frame_count=frame_count)
+
+            shared_controls["LANE_OFFSET"] = lane_offset(avg_left, avg_right)
 
             lane_data = LaneData(
                 car_speed_data=speed,

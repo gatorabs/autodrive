@@ -60,14 +60,6 @@ class RuntimeControls(SharedMapping):
         self[keys.RUNNING] = False
 
     @property
-    def webview(self) -> bool:
-        return bool(self.get(keys.WEBVIEW, False))
-
-    @webview.setter
-    def webview(self, value: bool) -> None:
-        self[keys.WEBVIEW] = bool(value)
-
-    @property
     def manual_mode(self) -> bool:
         return bool(self.get(keys.MANUAL_MODE, False))
 
@@ -98,6 +90,14 @@ class RuntimeControls(SharedMapping):
     @emergency_stop.setter
     def emergency_stop(self, value: int) -> None:
         self[keys.EMERGENCY_STOP] = int(value)
+
+    @property
+    def ui_stop(self) -> bool:
+        return bool(self.get(keys.UI_STOP, False))
+
+    @ui_stop.setter
+    def ui_stop(self, value: bool) -> None:
+        self[keys.UI_STOP] = bool(value)
 
     @property
     def car_info(self) -> dict:

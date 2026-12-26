@@ -64,8 +64,6 @@ def build_process_targets() -> ProcessTargets:
     from src.infrastructure.hardware.process_priority import set_process_priority
     from src.infrastructure.adapters.serial.serial_communicator import SerialCommunicator
     from src.infrastructure.adapters.video.video_source_manager import VideoSourceManager
-    from src.presentation.api.web_server.app import start_flask_server
-    from src.presentation.api.web_server.lifecycle import shutdown_flask_server
     from src.infrastructure.logging.logger import Logger
     from src.presentation.lane_overlay_renderer import draw_overlays
 
@@ -75,8 +73,6 @@ def build_process_targets() -> ProcessTargets:
         lane=lane_detection_process,
         object_detection=object_detection_process,
         manual_video=manual_video_process,
-        web_server=start_flask_server,
-        web_server_shutdown=shutdown_flask_server,
         lane_overlay_renderer=draw_overlays,
         logger_factory=Logger,
         priority_setter=set_process_priority,
@@ -87,7 +83,6 @@ def build_process_targets() -> ProcessTargets:
 
 
 def build_process_manager(shared_controls, shared_frames, tk_controls, user_flags) -> ProcessManager:
-    from src.infrastructure.constants.runtime import FLASK_SHUTDOWN_URL
     from src.infrastructure.logging.logger import Logger
 
     return ProcessManager(
@@ -96,7 +91,6 @@ def build_process_manager(shared_controls, shared_frames, tk_controls, user_flag
         tk_controls=tk_controls,
         user_flags=user_flags,
         targets=build_process_targets(),
-        shutdown_url=FLASK_SHUTDOWN_URL,
         logger=Logger("ProcessManager"),
     )
 
@@ -108,7 +102,6 @@ def terminate_runtime_processes(processes, manager_instance) -> None:
         terminate_if_alive(process)
 
     for process in (
-        manager_instance.flask_proc,
         manager_instance.lane_proc,
         manager_instance.object_proc,
         manager_instance.camera_proc,

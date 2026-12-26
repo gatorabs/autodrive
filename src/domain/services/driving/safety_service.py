@@ -66,6 +66,7 @@ def publish_emergency_stop(
     emergency_stop = (
         person_detected
         or shared_controls.get("EMERGENCY_STOP", 0) == 1
+        or shared_controls.get("UI_STOP")
         or shared_controls.get("SAFE_STOP")
         or shared_controls.get("OBJ_SAFE_STOP")
     )

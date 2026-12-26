@@ -7,7 +7,6 @@ migrated gradually to these constants without changing runtime behavior.
 
 # Lifecycle and process flags.
 RUNNING = "RUNNING"
-WEBVIEW = "WEBVIEW"
 MANUAL_MODE = "MANUAL_MD"
 NEW_PID = "NEW_PID"
 
@@ -15,6 +14,7 @@ NEW_PID = "NEW_PID"
 SAFE_STOP = "SAFE_STOP"
 OBJECT_SAFE_STOP = "OBJ_SAFE_STOP"
 EMERGENCY_STOP = "EMERGENCY_STOP"
+UI_STOP = "UI_STOP"
 
 # Shared telemetry and frame keys.
 CAR_INFO = "CAR_INFO"

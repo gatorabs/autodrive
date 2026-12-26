@@ -9,14 +9,12 @@ class SharedStateTests(unittest.TestCase):
 
         self.assertTrue(controls.is_running())
         controls.manual_mode = True
-        controls.webview = True
         controls.safe_stop = True
         controls.car_info = {"CAR_SPEED_DATA": 42}
         controls.request_shutdown()
 
         self.assertFalse(controls.is_running())
         self.assertTrue(controls.manual_mode)
-        self.assertTrue(controls.webview)
         self.assertTrue(controls.safe_stop)
         self.assertEqual(controls.car_info["CAR_SPEED_DATA"], 42)
 

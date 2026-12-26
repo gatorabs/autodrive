@@ -77,7 +77,7 @@ class YoloObjectDetector:
         }
 
         if self.device == "cuda":
-            self.inference_kwargs["half"] = True  # FP16 na GPU
+            self.inference_kwargs["quantize"] = 16  # FP16 na GPU
         else:
             self.inference_kwargs["imgsz"] = CPU_INFERENCE_IMAGE_SIZE
 
@@ -92,7 +92,7 @@ class YoloObjectDetector:
         }
 
         if self.device == "cuda":
-            self.custom_inference_kwargs["half"] = True
+            self.custom_inference_kwargs["quantize"] = 16
         else:
             self.custom_inference_kwargs["imgsz"] = CPU_INFERENCE_IMAGE_SIZE
 

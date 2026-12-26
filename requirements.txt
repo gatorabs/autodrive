@@ -1,15 +1,11 @@
 oci-cli
 customtkinter
-CTkMessagebox
 Pillow
 PySide6
-flask
-flask-cors
 numpy
 opencv-python
 psutil
 pyserial
 PyYAML
-requests
 torch
 ultralytics

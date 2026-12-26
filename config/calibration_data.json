@@ -1,6 +1,6 @@
 {
     "SHOW_ROI": true,
-    "SHOW_INFO": true,
+    "SHOW_INFO": false,
     "SEND_LOGS": false,
     "F_Canny": 90,
     "S_Canny": 116,
