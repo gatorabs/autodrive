@@ -29,3 +29,4 @@ utils/model_trainer/**/*.pt
 utils/model_trainer/**/*.onnx
 utils/model_trainer/**/*.engine
 utils/model_trainer/**/*.tflite
+node_modules/
